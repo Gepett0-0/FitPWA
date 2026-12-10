@@ -41,7 +41,10 @@ if (!slot) {
 }
 
 const dry = process.env.DRY_RUN === 'true';
-initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+// Anahtar düz JSON ya da tek satır base64 olarak girilebilir.
+const rawKey = String(process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+const keyJson = rawKey.startsWith('{') ? rawKey : Buffer.from(rawKey, 'base64').toString('utf8');
+initializeApp({ credential: cert(JSON.parse(keyJson)) });
 const db = getFirestore();
 if (!dry) setVapidDetails(SUBJECT, VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 
