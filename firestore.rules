@@ -35,7 +35,8 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      match /{document=**} {
+      // {sub}: en az bir alt yol olsun; yoksa ** hesap belgesinin kendisini de kapsar ve listelemeyi açar.
+      match /{sub}/{document=**} {
         allow read: if signedIn();
         allow write: if isDevice(key);
       }

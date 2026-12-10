@@ -2,12 +2,12 @@
 // Bu bilgiler gizli değildir; güvenliği firestore.rules sağlar.
 // apiKey "BURAYA" ile başladığı sürece uygulama "yalnızca bu cihaz" modunda çalışır.
 export const firebaseConfig = {
-  apiKey: 'BURAYA_API_KEY',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyArW7N08JW9gCRrDyrcO_h7BAszxlaNAUY',
+  authDomain: 'fit-gunlugum-e9322.firebaseapp.com',
+  projectId: 'fit-gunlugum-e9322',
+  storageBucket: 'fit-gunlugum-e9322.firebasestorage.app',
+  messagingSenderId: '199132861851',
+  appId: '1:199132861851:web:d9c8b1b7fbbefd87c27d3e'
 };
 
 export const FIREBASE_VERSION = '13.5.0';
