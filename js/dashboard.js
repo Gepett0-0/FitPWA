@@ -4,6 +4,7 @@ import { nameKey, accountPath } from './account.js';
 import { targets, dayTotals, dateKey, addDays, prettyDate, fmt, bmiLabel } from './calc.js';
 import { ring } from './charts.js';
 import { statsBlock } from './stats.js';
+import { programForDay, programEstimate, programDetail, daysLabel, isEveryDay } from './exercise.js';
 import { esc, $ } from './ui.js';
 
 const LS_WATCH = 'fitpwa:watchKey';
@@ -124,6 +125,7 @@ function render() {
   const done = D.day?.program || {};
   const time = (ms) => (ms ? new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '');
   const isToday = D.dayKey === dateKey();
+  const todays = programForDay(D.program, D.dayKey);
 
   root.innerHTML = `
     <header class="dash-head">
@@ -169,8 +171,9 @@ function render() {
           ${ex.length ? `<ul class="items">${ex.map((e) => `<li><div><b>${esc(e.name)}</b><small class="muted">${time(e.at)} · ${esc(e.text || e.detail || '')}</small></div><b class="good-t">−${fmt(e.kcal)}</b></li>`).join('')}</ul>` : '<p class="muted">Kayıt yok.</p>'}
         </section>
         <section class="card">
-          <div class="row between"><h3>💪 Program</h3><span class="pill good">${Object.keys(done).length}/${D.program.length}</span></div>
-          <ul class="items">${D.program.map((it) => `<li><span>${done[it.id] ? '✅' : '⬜'} ${esc(it.name)}</span><small class="muted">${done[it.id] ? `${time(done[it.id].at)} · −${fmt(done[it.id].kcal)} kcal` : ''}</small></li>`).join('')}</ul>
+          <div class="row between"><h3>💪 Program</h3><span class="pill good">${todays.length ? `${todays.filter((it) => done[it.id]).length}/${todays.length}` : 'Dinlenme günü'}</span></div>
+          ${todays.length ? `<ul class="items">${todays.map((it) => `<li><div><b>${done[it.id] ? '✅' : '⬜'} ${esc(it.name)}</b><small class="muted">${esc(programDetail(it))}${isEveryDay(it) ? '' : ` · 📅 ${esc(daysLabel(it))}`}</small></div>
+            <small class="muted dash-pk">${done[it.id] ? `${time(done[it.id].at)} · −${fmt(done[it.id].kcal)} kcal` : `~${fmt(programEstimate(it, kg).kcal)} kcal`}</small></li>`).join('')}</ul>` : '<p class="muted">Bu gün için programda hareket yok.</p>'}
         </section>
       </div>
     </div>

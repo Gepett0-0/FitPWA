@@ -134,6 +134,32 @@ export function programEstimate(item, kg) {
   };
 }
 
+// Gün seçimi. Değerler JS getDay(): 0 = Pazar. Boş/yok = her gün.
+export const WEEK_DAYS = [
+  { v: 1, label: 'Pzt' }, { v: 2, label: 'Sal' }, { v: 3, label: 'Çar' }, { v: 4, label: 'Per' },
+  { v: 5, label: 'Cum' }, { v: 6, label: 'Cmt' }, { v: 0, label: 'Paz' }
+];
+
+export function isEveryDay(item) {
+  return !Array.isArray(item.days) || item.days.length === 0 || item.days.length === 7;
+}
+
+// dateKey: "YYYY-AA-GG" (yerel). O gün yapılacak hareketler.
+export function programForDay(program, dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const wd = new Date(y, m - 1, d).getDay();
+  return program.filter((it) => isEveryDay(it) || it.days.includes(wd));
+}
+
+export function daysLabel(item) {
+  if (isEveryDay(item)) return 'Her gün';
+  return WEEK_DAYS.filter((d) => item.days.includes(d.v)).map((d) => d.label).join(', ');
+}
+
+export function programDetail(item) {
+  return `${item.sets} set × ${item.reps}${item.perSide ? ' (her kol)' : ''}${item.note ? ' · ' + item.note : ''}`;
+}
+
 export const DEFAULT_PROGRAM = [
   { name: 'Tek kol dumbbell row', note: 'Bench destekli, 1-2 kg', sets: 2, reps: '10-12 tekrar', perSide: true },
   { name: 'Bench’te dumbbell press', note: '1-2 kg', sets: 2, reps: '10-12 tekrar' },

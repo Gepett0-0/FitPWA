@@ -40,3 +40,4 @@ body.dash { background: #fbf5f0; }
   .dash-grid, .stats-cols { grid-template-columns: 1fr; }
   .stats-cols .stat-grid { grid-template-columns: 1fr 1fr; }
 }
+.dash-pk { text-align: right; flex: none; }

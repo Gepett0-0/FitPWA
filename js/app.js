@@ -2,7 +2,7 @@
 import { initDb, db, INC, DEL } from './db.js';
 import { restoreAccount, lookupName, createAccount, claimAccount, validateName, prettyName, nameKey, forgetAccount, accountPath } from './account.js';
 import { ACTIVITY, PACE, targets, bmiLabel, dayTotals, dateKey, addDays, prettyDate, shortDay, parseKey, fmt, goalProgress, ageOf } from './calc.js';
-import { parseExercise, programEstimate, netKcal, DEFAULT_PROGRAM } from './exercise.js';
+import { parseExercise, programEstimate, netKcal, DEFAULT_PROGRAM, WEEK_DAYS, programForDay, isEveryDay, daysLabel, programDetail } from './exercise.js';
 import { BUILTIN_FOODS } from './foods.js';
 import { getApiKey, setApiKey, getModels, setModels, setCacheAccount, analyzeFoodPhoto, analyzeFoodText, analyzeExercise, resizeImage, testKey, normalizeText } from './gemini.js';
 import { GEMINI_DEFAULTS } from './config.js';
@@ -376,7 +376,8 @@ function viewHome() {
   const remain = t.kcal - d.intake.kcal + d.burned;
   const kg = currentKg();
   const prog = goalProgress(S.profile.startWeight, kg, S.profile.goalWeight);
-  const doneCount = Object.keys(S.day?.program || {}).length;
+  const todays = programForDay(S.program, S.dayKey);
+  const doneCount = todays.filter((it) => (S.day?.program || {})[it.id]).length;
   const wPct = d.water / t.water;
   const b = bmiLabel(t.bmi);
   const first = (S.account.displayName || '').split(' ')[0];
@@ -407,7 +408,7 @@ function viewHome() {
       </button>
       <button class="card tile" data-act="tab" data-tab="sport">
         <div class="tile-ico">💪</div>
-        <div><small>Program</small><b>${doneCount}/${S.program.length}</b><small class="muted">${fmt(d.progBurn)} kcal</small></div>
+        <div><small>Program</small><b>${todays.length ? `${doneCount}/${todays.length}` : 'Dinlenme'}</b><small class="muted">${fmt(d.progBurn)} kcal</small></div>
       </button>
     </div>
     <section class="card goal">
@@ -787,7 +788,10 @@ function viewSport() {
   const d = dayTotals(S.day);
   const ex = S.day?.exercises || [];
   const done = S.day?.program || {};
-  const progTotal = S.program.reduce((s, it) => s + programEstimate(it, kg).kcal, 0);
+  const todays = programForDay(S.program, S.dayKey);
+  const doneN = todays.filter((it) => done[it.id]).length;
+  const progTotal = todays.reduce((s, it) => s + programEstimate(it, kg).kcal, 0);
+  const restDay = S.program.length > 0 && todays.length === 0;
   const pv = S.exPreview;
   return `
     <div class="row between"><h1>Spor</h1><span class="pill good">🔥 ${fmt(d.burned)} kcal</span></div>
@@ -805,19 +809,20 @@ function viewSport() {
         <div class="item-k"><b>−${fmt(e.kcal)}</b><button class="x" data-act="ex-del" data-id="${e.id}" aria-label="Sil">✕</button></div></li>`).join('')}</ul>` : ''}
     </section>
     <section class="card program">
-      <div class="row between"><div><h3>Günlük programım</h3><small class="muted">${Object.keys(done).length}/${S.program.length} hareket · toplam ~${fmt(progTotal)} kcal</small></div>
+      <div class="row between"><div><h3>Programım · ${esc(prettyDate(S.dayKey))}</h3><small class="muted">${restDay ? 'Bugün program yok' : `${doneN}/${todays.length} hareket · toplam ~${fmt(progTotal)} kcal`}</small></div>
         <button class="btn ghost sm" data-act="prog-edit">Düzenle</button></div>
-      <div class="bar"><i style="width:${S.program.length ? (Object.keys(done).length / S.program.length) * 100 : 0}%;background:var(--mint)"></i></div>
-      <ul class="prog-list">${S.program.map((it) => {
+      ${restDay ? '<p class="rest-day">🌿 Bugün dinlenme günü. Programdaki hareketler başka günlere ayarlı.</p>' : `
+      <div class="bar"><i style="width:${todays.length ? (doneN / todays.length) * 100 : 0}%;background:var(--mint)"></i></div>
+      <ul class="prog-list">${todays.map((it) => {
         const e = programEstimate(it, kg);
         const on = Boolean(done[it.id]);
         return `<li class="${on ? 'done' : ''}" data-act="prog-toggle" data-id="${it.id}">
           <span class="tick">${on ? '✓' : ''}</span>
-          <div class="pl-main"><b>${esc(it.name)}</b><small class="muted">${it.sets} set × ${esc(it.reps)}${it.perSide ? ' (her kol)' : ''}${it.note ? ' · ' + esc(it.note) : ''}</small></div>
+          <div class="pl-main"><b>${esc(it.name)}</b><small class="muted">${esc(programDetail(it))}</small>${isEveryDay(it) ? '' : `<small class="days-tag">📅 ${esc(daysLabel(it))}</small>`}</div>
           <span class="pl-k">${on ? '−' : ''}${fmt(on ? done[it.id].kcal : e.kcal)}<small>kcal</small></span>
         </li>`;
       }).join('')}</ul>
-      ${S.program.length && Object.keys(done).length < S.program.length ? '<button class="btn ghost block" data-act="prog-all">✅ Hepsini yaptım</button>' : ''}
+      ${todays.length && doneN < todays.length ? '<button class="btn ghost block" data-act="prog-all">✅ Hepsini yaptım</button>' : ''}`}
       <p class="muted small">Kaloriler kilona (${fmt(kg, 1)} kg), set/tekrar sayısına ve hareket türüne göre cihazda hesaplanır. Dinlenirken zaten yakacağın kalori sayılmaz.</p>
     </section>`;
 }
@@ -880,7 +885,7 @@ function progAll() {
   const done = S.day?.program || {};
   const patch = {};
   const kg = currentKg();
-  for (const it of S.program) {
+  for (const it of programForDay(S.program, S.dayKey)) {
     if (!done[it.id]) patch[it.id] = { kcal: programEstimate(it, kg).kcal, name: it.name, at: Date.now() };
   }
   writeDay({ program: patch });
@@ -894,7 +899,7 @@ function openProgramEditor() {
     render(body, close) {
       const draw = () => {
         body.innerHTML = `
-          <p class="muted small">Set ve tekrar/süreyi yaz; kalori otomatik hesaplanır. Örnek: “10-12 tekrar”, “10-20 sn”, “5 sn tut, 10 tekrar”.</p>
+          <p class="muted small">Set ve tekrar/süreyi yaz; kalori otomatik hesaplanır. Örnek: “10-12 tekrar”, “10-20 sn”, “5 sn tut, 10 tekrar”. Gün seçmezsen hareket her gün görünür.</p>
           <div class="pe-list">${rows.map((r, i) => `
             <div class="pe-row" data-i="${i}">
               <div class="pe-top"><input class="in" data-f="name" value="${esc(r.name)}" placeholder="Hareket adı">
@@ -905,6 +910,10 @@ function openProgramEditor() {
               </div>
               <input class="in sm" data-f="note" value="${esc(r.note || '')}" placeholder="Not (ör. 1-2 kg)">
               <label class="chk"><input type="checkbox" data-f="perSide" ${r.perSide ? 'checked' : ''}> Tek taraflı (her kol/bacak ayrı)</label>
+              <div class="day-pick"><span class="small muted">Günler</span>
+                <button type="button" data-x="every" class="${isEveryDay(r) ? 'on' : ''}">Her gün</button>
+                ${WEEK_DAYS.map((d) => `<button type="button" data-x="day" data-v="${d.v}" class="${!isEveryDay(r) && r.days.includes(d.v) ? 'on' : ''}">${d.label}</button>`).join('')}
+              </div>
               <div class="pe-k small muted">≈ ${programEstimate(r, currentKg()).kcal} kcal · ${programEstimate(r, currentKg()).minutes} dk</div>
             </div>`).join('')}</div>
           <button class="btn ghost block" data-x="add">＋ Hareket ekle</button>
@@ -924,13 +933,27 @@ function openProgramEditor() {
         if (!x) return;
         if (x.dataset.x === 'add') { rows.push({ id: uid(), name: '', sets: 2, reps: '10-12 tekrar', note: '', perSide: false }); draw(); }
         if (x.dataset.x === 'del') { rows.splice(Number(x.closest('[data-i]').dataset.i), 1); draw(); }
+        if (x.dataset.x === 'every' || x.dataset.x === 'day') {
+          const r = rows[Number(x.closest('[data-i]').dataset.i)];
+          if (x.dataset.x === 'every') r.days = [];
+          else {
+            const v = Number(x.dataset.v);
+            const cur = isEveryDay(r) ? [] : [...r.days];
+            r.days = cur.includes(v) ? cur.filter((d) => d !== v) : [...cur, v];
+            if (r.days.length === 7) r.days = [];
+          }
+          const pick = x.closest('.day-pick');
+          $('[data-x="every"]', pick).classList.toggle('on', isEveryDay(r));
+          $$('[data-x="day"]', pick).forEach((b) => b.classList.toggle('on', !isEveryDay(r) && r.days.includes(Number(b.dataset.v))));
+          haptic();
+        }
         if (x.dataset.x === 'save') {
           const keep = rows.filter((r) => String(r.name).trim());
           const ids = new Set(keep.map((r) => r.id));
           S.program.filter((p) => !ids.has(p.id)).forEach((p) => db.del(`${A()}/program/${p.id}`).catch(console.error));
           keep.forEach((r, i) => {
             const { met, ...clean } = r;
-            db.set(`${A()}/program/${r.id}`, { ...clean, name: r.name.trim(), order: i }, false).catch(console.error);
+            db.set(`${A()}/program/${r.id}`, { ...clean, days: isEveryDay(r) ? [] : [...r.days].sort(), name: r.name.trim(), order: i }, false).catch(console.error);
           });
           close();
           toast('Program kaydedildi', 'good');

@@ -257,6 +257,12 @@ textarea.in { resize: vertical; }
 .pe-grid { display: grid; grid-template-columns: 80px 1fr; gap: 8px; }
 .pe-grid span { display: block; font-size: 11px; color: var(--muted); margin: 0 0 3px 4px; }
 .chk { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.day-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.day-pick > span { width: 100%; }
+.day-pick button { padding: 7px 9px; border-radius: 10px; font-size: 13px; font-weight: 600; background: #fff; border: 1.5px solid var(--line); color: #7b7384; }
+.day-pick button.on { background: var(--mint); border-color: var(--mint); color: #fff; }
+.days-tag { color: var(--good); }
+.rest-day { margin: 12px 0 4px; padding: 14px; border-radius: 14px; background: #eefaf4; color: #2b7a57; font-weight: 600; }
 
 /* ---------- Takip ---------- */
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
