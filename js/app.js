@@ -449,7 +449,7 @@ function viewHome() {
     </section>
     ${S.push === 'off' && !localStorage.getItem('fitpwa:pushAskHidden') ? `
     <section class="card push-ask">
-      <div><b>🔔 Hatırlatmaları aç</b><small class="muted">Günde 4 kez (10:00, 14:00, 18:00, 21:00) öğün, su ve egzersiz için kısa bir hatırlatma.</small></div>
+      <div><b>🔔 Hatırlatmaları aç</b><small class="muted">Gün içinde öğün, egzersiz ve su için kısa hatırlatmalar. Su yeterince içildiyse su hatırlatması gelmez.</small></div>
       <div class="row gap"><button class="btn primary sm" data-act="push-on">Aç</button><button class="btn ghost sm" data-act="push-hide">Şimdi değil</button></div>
     </section>` : ''}
     <div class="quick">
@@ -1076,7 +1076,7 @@ function openSettings() {
         </section>
         <section class="set-sec">
           <h4>🔔 Hatırlatmalar</h4>
-          <p class="small muted">Her gün 10:00, 14:00, 18:00 ve 21:00'de o günkü kayıtlarına göre kısa bir hatırlatma gelir.</p>
+          <p class="small muted">10:00 kahvaltı, 14:05 öğle yemeği, 18:05 egzersiz, 21:00 günün özeti. 12:05, 16:05 ve 20:05'te su geride kaldıysa su hatırlatması.</p>
           <div id="pushBox" class="small muted">Kontrol ediliyor…</div>
         </section>
         <section class="set-sec">

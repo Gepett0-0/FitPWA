@@ -2,18 +2,22 @@ name: Hatırlatma bildirimleri
 
 on:
   schedule:
-    # Türkiye saatiyle 10:00, 14:00, 18:00, 21:00 (UTC+3). GitHub gecikebildiği için
-    # 30 dk erken başlar; betik tam saati bekleyip gönderir.
-    - cron: '30 6 * * *'
-    - cron: '30 10 * * *'
-    - cron: '30 14 * * *'
-    - cron: '30 17 * * *'
+    # Türkiye saatiyle (UTC+3) 10:00, 12:05, 14:05, 16:05, 18:05, 20:05, 21:00.
+    # GitHub gecikebildiği için ~25 dk erken başlar; betik tam saati bekleyip gönderir.
+    # Bu satırları değiştirirsen tools/notify/send.mjs içindeki SLOTS listesini de aynı yap.
+    - cron: '35 6 * * *'
+    - cron: '40 8 * * *'
+    - cron: '40 10 * * *'
+    - cron: '40 12 * * *'
+    - cron: '40 14 * * *'
+    - cron: '40 16 * * *'
+    - cron: '35 17 * * *'
   workflow_dispatch:
     inputs:
       slot:
         description: 'Hangi hatırlatma gönderilsin?'
         type: choice
-        options: ['10', '14', '18', '21']
+        options: ['10', '12', '14', '16', '18', '20', '21']
         default: '10'
       dry_run:
         description: 'Deneme (gönderme, sadece hazırla)'
@@ -44,4 +48,5 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'auto' }}
+          SCHEDULE: ${{ github.event.schedule }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}

@@ -1,6 +1,6 @@
 // Fit Günlüğüm service worker: uygulama dosyalarını önbelleğe alır, çevrimdışı açılmayı sağlar.
 // Uygulama dosyalarını değiştirdiğinde VERSION'u artır ki telefonlar yeni sürümü alsın.
-const VERSION = 'fit-v5';
+const VERSION = 'fit-v6';
 const SHELL = [
   './',
   './index.html',

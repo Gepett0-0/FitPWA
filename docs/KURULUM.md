@@ -72,7 +72,9 @@ Tarayıcıda `https://KULLANICI_ADIN.github.io/FitPWA/dashboard.html` adresini a
 - Panel **canlıdır**: telefonda bir şey eklenince birkaç saniyede görünür.
 - Panel **salt okunurdur**: hiçbir şeyi değiştiremez ve hesaba cihaz olarak eklenmez.
 
-## Adım 6: Hatırlatma bildirimleri (10:00, 14:00, 18:00, 21:00)
+## Adım 6: Hatırlatma bildirimleri
+
+Saatler: 10:00 kahvaltı, 14:05 öğle yemeği, 18:05 egzersiz, 21:00 günün özeti. 12:05, 16:05 ve 20:05: su o saate göre geride kaldıysa su hatırlatması (yeterince içildiyse gönderilmez). Saatleri değiştirmek için `.github/workflows/hatirlatma.yml` ve `tools/notify/send.mjs` birlikte düzenlenir.
 
 Bildirimleri GitHub Actions gönderir (herkese açık depoda ücretsiz). Bunun için iki gizli anahtarı GitHub'a bir kez eklemen gerekir:
 

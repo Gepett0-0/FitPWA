@@ -5,6 +5,11 @@ import { programForDay, programEstimate } from '../../js/exercise.js';
 const L = (ml) => (ml / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const N = (n) => Math.round(n).toLocaleString('tr-TR');
 
+// Su kontrolü: gün 08:00–21:00 arası kabul edilir; o saate kadar içilmesi beklenen pay hesaplanır.
+const WATER_CHECK = { 12: 12 + 5 / 60, 16: 16 + 5 / 60, 20: 20 + 5 / 60 };
+const DAY_START = 8;
+const DAY_END = 21;
+
 export function buildMessage(slot, { displayName, profile, kg, day, program, dateKey }) {
   const first = String(displayName || '').split(' ')[0];
   const t = targets(profile, kg);
@@ -17,6 +22,14 @@ export function buildMessage(slot, { displayName, profile, kg, day, program, dat
   if (slot === 10) {
     if (has('breakfast')) return msg(`☀️ Günaydın ${first}!`, 'Güzel başlangıç! Güne bir bardak suyla devam edelim 💧', 'water');
     return msg(`🍳 Günaydın ${first}!`, 'Kahvaltını ekledin mi? Tabağın fotoğrafını çekmen yeter.', 'meals');
+  }
+
+  if (WATER_CHECK[slot]) {
+    const frac = Math.min(1, Math.max(0, (WATER_CHECK[slot] - DAY_START) / (DAY_END - DAY_START)));
+    const expected = t.water * frac;
+    if (d.water >= expected - 250) return null; // yeterince içilmiş: bildirim yok
+    if (!d.water) return msg('💧 Su içme zamanı', 'Bugün henüz su eklenmemiş. İçtiysen eklemeyi unutma, içmediysen bir bardakla başlayalım 🙂', 'water');
+    return msg('💧 Su içme zamanı', `Şu ana kadar ${L(d.water)} L içtin; bu saate kadar hedefin ~${L(expected)} L. Bir bardak (250 ml) iyi gelir.`, 'water');
   }
 
   if (slot === 14) {

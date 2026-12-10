@@ -8,29 +8,39 @@ import { buildMessage } from './messages.mjs';
 
 const VAPID_PUBLIC_KEY = 'BIA7ylzoPfZKUyU6dtY-qvZ1eRLXsITUPyegicd6puqLG9Gxncr8CiethDeAUw42yRM4uB_2Axo8PesvRjxThwk';
 const SUBJECT = 'https://gepett0-0.github.io/FitPWA/';
-const SLOTS = [10, 14, 18, 21];
+// Hatırlatmalar (Türkiye saati). İş akışı her birinden ~25 dk önce başlar, betik tam saati bekler.
+const SLOTS = {
+  10: { h: 10, m: 0, cron: '35 6 * * *' },
+  12: { h: 12, m: 5, cron: '40 8 * * *' },
+  14: { h: 14, m: 5, cron: '40 10 * * *' },
+  16: { h: 16, m: 5, cron: '40 12 * * *' },
+  18: { h: 18, m: 5, cron: '40 14 * * *' },
+  20: { h: 20, m: 5, cron: '40 16 * * *' },
+  21: { h: 21, m: 0, cron: '35 17 * * *' }
+};
 const TZ_OFFSET_H = 3; // Türkiye: UTC+3, yaz saati uygulaması yok
 
 const istanbul = (ms = Date.now()) => new Date(ms + TZ_OFFSET_H * 3600e3);
 const dateKeyOf = (d) => d.toISOString().slice(0, 10);
 
-// Hangi hatırlatma? Erken başladıysak saatini bekle; geç kaldıysak (en çok 60 dk) hemen gönder.
+// Hangi hatırlatma? Elle çalıştırmada seçilen; zamanlanmışta tetikleyen cron satırı belirler.
+// Erken başladıysa saatini bekler; GitHub 90 dakikadan fazla geciktirdiyse göndermez.
 async function pickSlot() {
   const forced = process.env.SLOT && process.env.SLOT !== 'auto' ? Number(process.env.SLOT) : null;
-  if (forced) return forced;
+  if (forced) return SLOTS[forced] ? forced : null;
+  const id = Number(Object.keys(SLOTS).find((k) => SLOTS[k].cron === process.env.SCHEDULE));
+  if (!id) return null;
+  const { h, m } = SLOTS[id];
   const now = Date.now();
   const ist = istanbul(now);
-  for (const h of SLOTS) {
-    const targetMs = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), h) - TZ_OFFSET_H * 3600e3;
-    const diff = targetMs - now;
-    if (diff <= 75 * 60e3 && diff >= -60 * 60e3) {
-      if (diff > 0) {
-        console.log(`Saat ${h}:00 bekleniyor (${Math.round(diff / 60e3)} dk)`);
-        await new Promise((r) => setTimeout(r, diff));
-      }
-      return h;
-    }
+  const targetMs = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), h, m) - TZ_OFFSET_H * 3600e3;
+  const diff = targetMs - now;
+  if (diff > 0 && diff <= 60 * 60e3) {
+    console.log(`Saat ${h}:${String(m).padStart(2, '0')} bekleniyor (${Math.round(diff / 60e3)} dk)`);
+    await new Promise((r) => setTimeout(r, diff));
+    return id;
   }
+  if (diff <= 0 && diff >= -90 * 60e3) return id;
   return null;
 }
 
@@ -89,5 +99,5 @@ for (const acc of accounts.docs) {
   }
 }
 
-console.log(`Saat ${slot}:00 → gönderilen ${sent}, atlanan ${skipped}, geçersiz abonelik silinen ${removed}, hata ${failed}`);
+console.log(`Hatırlatma ${slot} → gönderilen ${sent}, atlanan ${skipped}, geçersiz abonelik silinen ${removed}, hata ${failed}`);
 if (failed && !sent) process.exit(1);
