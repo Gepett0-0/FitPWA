@@ -1,0 +1,25 @@
+// Firebase proje ayarların. Firebase konsolundan kopyalayıp buraya yapıştır (docs/KURULUM.md, Adım 2).
+// Bu bilgiler gizli değildir; güvenliği firestore.rules sağlar.
+// apiKey "BURAYA" ile başladığı sürece uygulama "yalnızca bu cihaz" modunda çalışır.
+export const firebaseConfig = {
+  apiKey: 'BURAYA_API_KEY',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: ''
+};
+
+export const FIREBASE_VERSION = '13.5.0';
+
+// Gemini modelleri (Aralık 2026 itibarıyla güncel, kararlı sürümler).
+// Kota dolarsa veya model bulunamazsa sıradaki modele geçilir. Ayarlar ekranından değiştirilebilir.
+export const GEMINI_DEFAULTS = {
+  vision: 'gemini-3.6-flash',
+  text: 'gemini-3.5-flash-lite',
+  fallbacks: ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite']
+};
+
+export function isFirebaseConfigured() {
+  return Boolean(firebaseConfig.apiKey) && !firebaseConfig.apiKey.startsWith('BURAYA') && Boolean(firebaseConfig.projectId);
+}

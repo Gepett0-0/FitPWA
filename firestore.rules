@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Fit Günlüğüm güvenlik kuralları.
+// - Herkes uygulamaya anonim (otomatik) giriş yapar; şifre yoktur.
+// - Bir hesaba yalnızca o hesaba kayıtlı cihazlar yazabilir.
+// - Yeni bir cihaz, ismi bilerek hesaba yalnızca KENDİNİ cihaz olarak ekleyebilir (telefon değişimi için).
+// - İzleme paneli hesaba cihaz olarak eklenmez; yalnızca okur.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isDevice(key) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/accounts/$(key)).data.devices;
+    }
+
+    match /accounts/{key} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.key == key
+        && request.resource.data.devices.keys().hasOnly([request.auth.uid]);
+
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.devices
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['devices'])
+          && request.resource.data.devices.diff(resource.data.devices).addedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.devices.diff(resource.data.devices).removedKeys().size() == 0
+          && request.resource.data.devices.diff(resource.data.devices).changedKeys().size() == 0
+        )
+      );
+
+      allow delete: if false;
+
+      match /{document=**} {
+        allow read: if signedIn();
+        allow write: if isDevice(key);
+      }
+    }
+  }
+}
