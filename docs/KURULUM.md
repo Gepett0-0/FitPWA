@@ -72,6 +72,20 @@ Tarayıcıda `https://KULLANICI_ADIN.github.io/FitPWA/dashboard.html` adresini a
 - Panel **canlıdır**: telefonda bir şey eklenince birkaç saniyede görünür.
 - Panel **salt okunurdur**: hiçbir şeyi değiştiremez ve hesaba cihaz olarak eklenmez.
 
+## Adım 6: Hatırlatma bildirimleri (10:00, 14:00, 18:00, 21:00)
+
+Bildirimleri GitHub Actions gönderir (herkese açık depoda ücretsiz). Bunun için iki gizli anahtarı GitHub'a bir kez eklemen gerekir:
+
+1. **Firebase anahtarı:** Firebase konsolu → **Ayarlar › Proje ayarları → Hizmet hesapları → Yeni özel anahtar oluştur**. Bir `.json` dosyası iner.
+2. GitHub'da depo → **Settings → Secrets and variables → Actions → New repository secret**:
+   - Ad: `FIREBASE_SERVICE_ACCOUNT` → Değer: indirilen `.json` dosyasının **tüm içeriği** (Not Defteri ile aç, kopyala).
+   - Ad: `VAPID_PRIVATE_KEY` → Değer: `C:\Users\MSI\Documents\Codex\VAPID_PRIVATE_KEY.txt` dosyasının içeriği.
+3. İki dosyayı da bilgisayardan **sil**. Asla depoya koyma.
+4. Telefonda uygulamayı **ana ekrandan** aç → **🔔 Hatırlatmaları aç** (Bugün ekranında veya ⚙️ Ayarlar'da) → **İzin ver**. (iOS 16.4 veya üstü gerekir.)
+5. Deneme: GitHub'da depo → **Actions → Hatırlatma bildirimleri → Run workflow** → bir saat seç → **Run workflow**. Telefona bildirim gelmeli.
+
+> GitHub zamanlamaları birkaç dakika gecikebilir. Depoya **60 gün hiç değişiklik gönderilmezse** GitHub zamanlamayı durdurur: Actions sekmesinde çıkan **Enable workflow** düğmesine basman yeterli.
+
 ---
 
 ## Geliştirirken telefonda test

@@ -9,6 +9,7 @@ import { GEMINI_DEFAULTS } from './config.js';
 import { ring, waterGlass } from './charts.js';
 import { statsBlock } from './stats.js';
 import { esc, $, $$, uid, toast, openSheet, confirmDialog, numVal, haptic } from './ui.js';
+import { pushState, enablePush, disablePush, refreshPush } from './push.js';
 
 const MEALS = [
   { id: 'breakfast', label: 'Kahvaltı', icon: '🍳' },
@@ -312,10 +313,17 @@ function shell() {
   };
   $('#view').addEventListener('click', onAction);
   $('#view').addEventListener('input', onInput);
+  const wantTab = new URLSearchParams(location.search).get('tab');
+  if (TABS.some((t) => t.id === wantTab)) S.tab = wantTab;
   renderHeader();
   render();
   window.scrollTo({ top: 0 });
   maybeInstallHint();
+  pushState().then((st) => {
+    S.push = st;
+    if (st === 'on') refreshPush(S.account.key);
+    if (S.tab === 'home') render();
+  }).catch(() => {});
 }
 
 function renderHeader() {
@@ -418,6 +426,11 @@ function viewHome() {
       <div class="row between small muted"><span>Başlangıç ${fmt(S.profile.startWeight, 1)} kg</span><span>%${Math.round(prog * 100)}</span></div>
       <button class="btn ghost small" data-act="weight">⚖️ Kilomu güncelle</button>
     </section>
+    ${S.push === 'off' && !localStorage.getItem('fitpwa:pushAskHidden') ? `
+    <section class="card push-ask">
+      <div><b>🔔 Hatırlatmaları aç</b><small class="muted">Günde 4 kez (10:00, 14:00, 18:00, 21:00) öğün, su ve egzersiz için kısa bir hatırlatma.</small></div>
+      <div class="row gap"><button class="btn primary sm" data-act="push-on">Aç</button><button class="btn ghost sm" data-act="push-hide">Şimdi değil</button></div>
+    </section>` : ''}
     <div class="quick">
       <button class="qbtn" data-act="add-food" data-mode="photo"><span>📷</span>Fotoğrafla ekle</button>
       <button class="qbtn" data-act="add-food" data-mode="text"><span>✍️</span>Yazarak ekle</button>
@@ -1052,6 +1065,11 @@ function openSettings() {
           </details>
         </section>
         <section class="set-sec">
+          <h4>🔔 Hatırlatmalar</h4>
+          <p class="small muted">Her gün 10:00, 14:00, 18:00 ve 21:00'de o günkü kayıtlarına göre kısa bir hatırlatma gelir.</p>
+          <div id="pushBox" class="small muted">Kontrol ediliyor…</div>
+        </section>
+        <section class="set-sec">
           <h4>🖥️ Bilgisayardan izleme</h4>
           <p class="small">Bilgisayarda şu adresi aç ve isim olarak <b>${esc(S.account.displayName)}</b> yaz. Panel sadece görüntüler, hiçbir şeyi değiştiremez.</p>
           <div class="copy-row"><code>${esc(panelUrl)}</code></div>
@@ -1095,6 +1113,29 @@ function openSettings() {
         $('#gVision', body).value = GEMINI_DEFAULTS.vision;
         $('#gText', body).value = GEMINI_DEFAULTS.text;
       };
+      const drawPush = async () => {
+        const box = $('#pushBox', body);
+        const st = await pushState().catch(() => 'unsupported');
+        S.push = st;
+        const msg = {
+          'no-cloud': 'Bulut ayarlanmadığı için hatırlatmalar kullanılamıyor.',
+          'needs-install': 'Hatırlatmalar için önce uygulamayı ana ekrana ekle (Paylaş → Ana Ekrana Ekle) ve oradan aç.',
+          unsupported: 'Bu cihaz bildirimleri desteklemiyor (iPhone’da iOS 16.4 veya üstü gerekir).',
+          denied: 'Bildirim izni kapalı. iPhone Ayarlar → Bildirimler → Fit Günlüğüm’den açabilirsin.'
+        }[st];
+        if (msg) { box.innerHTML = esc(msg); return; }
+        box.innerHTML = st === 'on'
+          ? '<div class="row between"><span class="good-t">✓ Açık</span><button class="btn ghost sm" id="pushOff">Kapat</button></div>'
+          : '<button class="btn primary" id="pushOn">🔔 Hatırlatmaları aç</button>';
+        const on = $('#pushOn', body);
+        const off = $('#pushOff', body);
+        if (on) on.onclick = async () => {
+          try { await enablePush(S.account.key); toast('Hatırlatmalar açıldı 🔔', 'good'); } catch (e) { toast(e.message, 'bad'); }
+          drawPush();
+        };
+        if (off) off.onclick = async () => { await disablePush(S.account.key); toast('Hatırlatmalar kapatıldı'); drawPush(); };
+      };
+      drawPush();
       $('#export', body).onclick = exportData;
       $('#logout', body).onclick = async () => {
         const ok = await confirmDialog({ title: 'Çıkış yapılsın mı?', text: 'Verilerin bulutta kalır. Aynı isimle tekrar girebilirsin.', ok: 'Çıkış yap', tone: 'danger' });
@@ -1139,6 +1180,20 @@ function onAction(e) {
   if (act === 'prog-all') progAll();
   if (act === 'prog-edit') openProgramEditor();
   if (act === 'range') { S.statsRange = el.dataset.r; render(); }
+  if (act === 'push-on') turnOnPush();
+  if (act === 'push-hide') { localStorage.setItem('fitpwa:pushAskHidden', '1'); render(); }
+}
+
+async function turnOnPush() {
+  try {
+    await enablePush(S.account.key);
+    S.push = 'on';
+    toast('Hatırlatmalar açıldı 🔔', 'good');
+  } catch (e) {
+    S.push = await pushState().catch(() => 'off');
+    toast(e.message || 'Bildirim açılamadı', 'bad');
+  }
+  render();
 }
 
 function onInput(e) {

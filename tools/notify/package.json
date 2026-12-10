@@ -1,0 +1,10 @@
+{
+  "name": "fit-gunlugum-hatirlatma",
+  "private": true,
+  "type": "module",
+  "description": "GitHub Actions ile zamanlanmış hatırlatma bildirimleri",
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "web-push": "^4.0.0"
+  }
+}

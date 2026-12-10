@@ -20,6 +20,9 @@ export const GEMINI_DEFAULTS = {
   fallbacks: ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite']
 };
 
+// Bildirim (Web Push) genel anahtarı. Gizli eşi yalnızca GitHub Secrets'ta (VAPID_PRIVATE_KEY) durur.
+export const VAPID_PUBLIC_KEY = 'BIA7ylzoPfZKUyU6dtY-qvZ1eRLXsITUPyegicd6puqLG9Gxncr8CiethDeAUw42yRM4uB_2Axo8PesvRjxThwk';
+
 export function isFirebaseConfigured() {
   return Boolean(firebaseConfig.apiKey) && !firebaseConfig.apiKey.startsWith('BURAYA') && Boolean(firebaseConfig.projectId);
 }

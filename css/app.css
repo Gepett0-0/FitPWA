@@ -262,6 +262,8 @@ textarea.in { resize: vertical; }
 .day-pick button { padding: 7px 9px; border-radius: 10px; font-size: 13px; font-weight: 600; background: #fff; border: 1.5px solid var(--line); color: #7b7384; }
 .day-pick button.on { background: var(--mint); border-color: var(--mint); color: #fff; }
 .days-tag { color: var(--good); }
+.push-ask { display: flex; flex-direction: column; gap: 10px; background: linear-gradient(135deg, #fff4ec, #fffaf5); }
+.push-ask small { display: block; margin-top: 2px; }
 .rest-day { margin: 12px 0 4px; padding: 14px; border-radius: 14px; background: #eefaf4; color: #2b7a57; font-weight: 600; }
 
 /* ---------- Takip ---------- */
