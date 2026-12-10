@@ -75,7 +75,7 @@ for (const acc of accounts.docs) {
   for (const s of subs.docs) {
     const { endpoint, keys } = s.data();
     try {
-      await sendNotification({ endpoint, keys }, JSON.stringify(msg), { TTL: 3 * 3600, urgency: 'normal', topic: `fit${slot}` });
+      await sendNotification({ endpoint, keys }, JSON.stringify(msg), { TTL: 3 * 3600, urgency: 'normal' });
       sent++;
     } catch (e) {
       if (e instanceof WebPushError && (e.statusCode === 404 || e.statusCode === 410)) {
@@ -83,7 +83,7 @@ for (const acc of accounts.docs) {
         removed++;
       } else {
         failed++;
-        console.error('Gönderim hatası:', e instanceof WebPushError ? e.statusCode : e.message);
+        console.error('Gönderim hatası:', e instanceof WebPushError ? `${e.statusCode} ${String(e.body || '').slice(0, 200)}` : e.message);
       }
     }
   }
