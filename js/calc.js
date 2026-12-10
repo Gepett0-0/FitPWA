@@ -90,7 +90,18 @@ export function goalProgress(startKg, currentKg, goalKg) {
 }
 
 // Bir günün toplamları.
-export function dayTotals(day) {
+// Adımdan mesafe ve net kalori: adım boyu ≈ boy × 0,415; ortalama 4,5 km/sa yürüyüş (MET 3,5).
+// Dinlenirken zaten yakılacak kalori (1 MET) düşülür.
+export function stepsInfo(count, kg, heightCm) {
+  const n = Math.max(0, Number(count) || 0);
+  const km = (n * ((Number(heightCm) || 165) * 0.415 / 100)) / 1000;
+  const minutes = (km / 4.5) * 60;
+  const kcal = kg ? Math.max(0, (3.5 - 1) * kg * (minutes / 60)) : 0;
+  return { count: n, km, minutes, kcal: Math.round(kcal) };
+}
+
+// body: { kg, height } verilirse adımların kalorisi de yakılana eklenir.
+export function dayTotals(day, body = null) {
   const meals = day?.meals || [];
   const intake = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   for (const m of meals) {
@@ -101,9 +112,13 @@ export function dayTotals(day) {
   }
   const exBurn = (day?.exercises || []).reduce((s, e) => s + (Number(e.kcal) || 0), 0);
   const progBurn = Object.values(day?.program || {}).reduce((s, p) => s + (Number(p.kcal) || 0), 0);
+  const steps = Math.max(0, Number(day?.steps?.count) || 0);
+  const stepBurn = body && steps ? stepsInfo(steps, body.kg, body.height).kcal : 0;
   return {
     intake,
-    burned: Math.round(exBurn + progBurn),
+    burned: Math.round(exBurn + progBurn + stepBurn),
+    steps,
+    stepBurn,
     exBurn: Math.round(exBurn),
     progBurn: Math.round(progBurn),
     water: Math.max(0, Number(day?.waterMl) || 0)

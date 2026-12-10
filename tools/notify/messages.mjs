@@ -8,7 +8,7 @@ const N = (n) => Math.round(n).toLocaleString('tr-TR');
 export function buildMessage(slot, { displayName, profile, kg, day, program, dateKey }) {
   const first = String(displayName || '').split(' ')[0];
   const t = targets(profile, kg);
-  const d = dayTotals(day);
+  const d = dayTotals(day, { kg, height: profile?.height });
   const meals = day?.meals || [];
   const has = (m) => meals.some((x) => x.meal === m);
   const waterPct = Math.round((d.water / t.water) * 100);

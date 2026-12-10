@@ -14,6 +14,20 @@ service cloud.firestore {
       return signedIn()
         && request.auth.uid in get(/databases/$(database)/documents/accounts/$(key)).data.devices;
     }
+    // iPhone Kestirmeler'in (girişsiz) yalnızca o günün adım sayısını yazabilmesi.
+    // Hesapta kayıtlı adım anahtarı (stepToken) eşleşmeli; başka hiçbir alana dokunamaz.
+    function stepsWrite(key, date) {
+      let d = request.resource.data;
+      let token = get(/databases/$(database)/documents/accounts/$(key)).data.get('stepToken', '');
+      return token is string && token.size() >= 16
+        && (resource == null
+          ? d.keys().hasOnly(['date', 'steps'])
+          : d.diff(resource.data).affectedKeys().hasOnly(['date', 'steps']))
+        && d.date == date
+        && d.steps.keys().hasOnly(['count', 'at', 'token'])
+        && d.steps.count is int && d.steps.count >= 0 && d.steps.count <= 200000
+        && d.steps.token == token;
+    }
 
     match /accounts/{key} {
       allow get: if signedIn();
@@ -36,6 +50,10 @@ service cloud.firestore {
       allow delete: if false;
 
       // {sub}: en az bir alt yol olsun; yoksa ** hesap belgesinin kendisini de kapsar ve listelemeyi açar.
+      match /days/{date} {
+        allow create, update: if stepsWrite(key, date);
+      }
+
       match /{sub}/{document=**} {
         allow read: if signedIn();
         allow write: if isDevice(key);

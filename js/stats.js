@@ -2,11 +2,13 @@
 import { targets, dayTotals, dateKey, addDays, shortDay, parseKey, fmt, goalProgress } from './calc.js';
 import { barChart, lineChart } from './charts.js';
 
+const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
 export function statsBlock({ keys, days, profile, weights, wk, withButton }) {
   const byDate = Object.fromEntries(days.map((d) => [d.date || d.id, d]));
   const kgNow = weights.length ? weights[weights.length - 1].kg : profile.startWeight;
   const t = targets(profile, kgNow);
-  const tot = keys.map((k) => dayTotals(byDate[k]));
+  const tot = keys.map((k) => dayTotals(byDate[k], { kg: kgNow, height: profile.height }));
   const labels = keys.map((k) => (wk ? shortDay(k) : String(parseKey(k).getDate())));
   const hi = keys.length - 1;
   const logged = tot.filter((x) => x.intake.kcal > 0);
@@ -41,6 +43,10 @@ export function statsBlock({ keys, days, profile, weights, wk, withButton }) {
       <div class="row between"><h3>Su</h3><small class="muted">hedef ${fmt(t.water)} ml</small></div>
       ${barChart({ labels, series: [{ values: tot.map((x) => x.water), color: 'var(--sky)' }], target: t.water, highlight: hi, unit: 'ml' })}
     </section>
+    ${tot.some((x) => x.steps) ? `<section class="card">
+      <div class="row between"><h3>Adım</h3><small class="muted">ort. ${fmt(avg(tot.filter((x) => x.steps).map((x) => x.steps)))} adım/gün</small></div>
+      ${barChart({ labels, series: [{ values: tot.map((x) => x.steps), color: 'var(--mint)' }], highlight: hi, unit: 'adım' })}
+    </section>` : ''}
     <section class="card">
       <div class="row between"><h3>Kilo</h3><small class="muted">son 12 hafta</small></div>
       ${lineChart({ labels: wLabels, values: wVals, target: profile.goalWeight, unit: 'kg' })}

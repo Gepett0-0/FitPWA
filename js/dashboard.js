@@ -1,7 +1,7 @@
 // İzleme paneli: bilgisayardan SALT OKUNUR görüntüleme. Bu dosyada hiçbir yazma işlemi yoktur.
 import { initDb, db } from './db.js';
 import { nameKey, accountPath } from './account.js';
-import { targets, dayTotals, dateKey, addDays, prettyDate, fmt, bmiLabel } from './calc.js';
+import { targets, dayTotals, stepsInfo, dateKey, addDays, prettyDate, fmt, bmiLabel } from './calc.js';
 import { ring } from './charts.js';
 import { statsBlock } from './stats.js';
 import { programForDay, programEstimate, programDetail, daysLabel, isEveryDay } from './exercise.js';
@@ -117,7 +117,7 @@ function render() {
   const p = acc.profile;
   const kg = D.weights.length ? D.weights[D.weights.length - 1].kg : p.startWeight;
   const t = targets(p, kg);
-  const d = dayTotals(D.day);
+  const d = dayTotals(D.day, { kg, height: p.height });
   const remain = t.kcal - d.intake.kcal + d.burned;
   const b = bmiLabel(t.bmi);
   const meals = D.day?.meals || [];
@@ -147,7 +147,7 @@ function render() {
       <div class="card kpi ring-kpi">${ring({ value: d.intake.kcal, max: t.kcal + d.burned, size: 110, stroke: 12 })}
         <div><small>Kalan</small><b class="${remain < 0 ? 'neg' : ''}">${fmt(remain)}</b><span>kcal</span></div></div>
       <div class="card kpi"><small>Alınan</small><b>${fmt(d.intake.kcal)}</b><span>hedef ${fmt(t.kcal)} kcal</span></div>
-      <div class="card kpi"><small>Yakılan</small><b class="good-t">${fmt(d.burned)}</b><span>egzersiz ${fmt(d.exBurn)} · program ${fmt(d.progBurn)}</span></div>
+      <div class="card kpi"><small>Yakılan</small><b class="good-t">${fmt(d.burned)}</b><span>adım ${fmt(d.stepBurn)} · program ${fmt(d.progBurn)}${d.exBurn ? ` · diğer ${fmt(d.exBurn)}` : ''}</span></div>
       <div class="card kpi"><small>Su</small><b style="color:var(--sky)">${fmt(d.water / 1000, 2)} L</b><span>hedef ${fmt(t.water / 1000, 1)} L · %${Math.round((d.water / t.water) * 100)}</span></div>
       <div class="card kpi"><small>Kilo</small><b>${fmt(kg, 1)} kg</b><span>hedef ${fmt(p.goalWeight, 1)} · <span class="pill ${b.tone}">BMI ${fmt(t.bmi, 1)}</span></span></div>
     </div>
@@ -167,8 +167,10 @@ function render() {
       </section>
       <div>
         <section class="card">
-          <h3>🔥 Egzersizler</h3>
-          ${ex.length ? `<ul class="items">${ex.map((e) => `<li><div><b>${esc(e.name)}</b><small class="muted">${time(e.at)} · ${esc(e.text || e.detail || '')}</small></div><b class="good-t">−${fmt(e.kcal)}</b></li>`).join('')}</ul>` : '<p class="muted">Kayıt yok.</p>'}
+          <div class="row between"><h3>👣 Adımlar</h3>${D.day?.steps?.at ? `<small class="muted">son güncelleme ${esc(D.day.steps.at)}</small>` : ''}</div>
+          ${d.steps ? (() => { const si = stepsInfo(d.steps, kg, p.height); return `<div class="steps-big"><b>${fmt(d.steps)}</b><span>adım</span></div>
+            <div class="steps-meta"><span>📏 ${fmt(si.km, 1)} km</span><span>⏱️ ~${fmt(si.minutes)} dk</span><span class="good-t">🔥 −${fmt(d.stepBurn)} kcal</span></div>`; })() : '<p class="muted">Adım kaydı yok.</p>'}
+          ${ex.length ? `<h4>Diğer egzersizler</h4><ul class="items">${ex.map((e) => `<li><div><b>${esc(e.name)}</b><small class="muted">${time(e.at)} · ${esc(e.text || e.detail || '')}</small></div><b class="good-t">−${fmt(e.kcal)}</b></li>`).join('')}</ul>` : ''}
         </section>
         <section class="card">
           <div class="row between"><h3>💪 Program</h3><span class="pill good">${todays.length ? `${todays.filter((it) => done[it.id]).length}/${todays.length}` : 'Dinlenme günü'}</span></div>

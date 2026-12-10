@@ -325,3 +325,9 @@ summary { cursor: pointer; color: var(--muted); }
 @media (min-width: 700px) {
   .view { padding-top: 10px; }
 }
+.steps-big { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 4px; }
+.steps-big b { font-size: 34px; letter-spacing: -0.5px; }
+.steps-big span { color: var(--muted, #8a7f78); }
+.steps-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-bottom: 4px; }
+.copy-row { display: flex; gap: 8px; align-items: flex-start; }
+.copy-row code { flex: 1; min-width: 0; }

@@ -1,6 +1,6 @@
 // Fit Günlüğüm service worker: uygulama dosyalarını önbelleğe alır, çevrimdışı açılmayı sağlar.
 // Uygulama dosyalarını değiştirdiğinde VERSION'u artır ki telefonlar yeni sürümü alsın.
-const VERSION = 'fit-v4';
+const VERSION = 'fit-v5';
 const SHELL = [
   './',
   './index.html',
@@ -57,8 +57,10 @@ self.addEventListener('fetch', (event) => {
 
   // Kendi dosyalarımız: önce ağ (güncel kalsın), ağ yoksa önbellek.
   if (url.origin === self.location.origin) {
+    // no-cache: tarayıcının 10 dakikalık önbelleğini atlayıp sunucuya "değişti mi?" diye sorar.
+    const fresh = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(new Request(req, { cache: 'no-cache' }));
     event.respondWith(
-      fetch(req).then((res) => {
+      fresh.then((res) => {
         if (res.ok) {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy));

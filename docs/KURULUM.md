@@ -86,6 +86,35 @@ Bildirimleri GitHub Actions gönderir (herkese açık depoda ücretsiz). Bunun i
 
 > GitHub zamanlamaları birkaç dakika gecikebilir. Depoya **60 gün hiç değişiklik gönderilmezse** GitHub zamanlamayı durdurur: Actions sekmesinde çıkan **Enable workflow** düğmesine basman yeterli.
 
+## Adım 7: Adım sayar (iPhone Kestirmeler)
+
+Web uygulamaları iPhone'un Sağlık verisini okuyamaz. Bu yüzden adımları iPhone'un **Kestirmeler** (Shortcuts) uygulaması gönderir. Kurulum bir kez, annenin telefonunda yapılır.
+
+**A) Firebase kuralları:** `firestore.rules` dosyasının tamamını Firebase konsolu → Firestore → **Kurallar** sekmesine yapıştır → **Yayınla**.
+
+**B) Uygulamada bağla:** ⚙️ Ayarlar → **👣 Adım sayar** → **Adım sayarı bağla**. Sonra **Kestirme kurulum bilgileri** bölümünü aç. Buradaki **Adres** ve **İstek gövdesi** birazdan kopyalanacak.
+
+**C) Kestirmeyi oluştur:** Kestirmeler → **+** → adı tam olarak **Fit Adım** olsun. Sırasıyla şu eylemleri ekle:
+1. **Sağlık Örneklerini Bul**: Tür **Adımlar**, filtre **Başlangıç Tarihi → bugün**.
+2. **İstatistikleri Hesapla**: **Toplam**, girdi olarak önceki adımın sonucu.
+3. **Sayıyı Yuvarla**.
+4. **Tarihi Biçimle**: **Geçerli Tarih**, biçim **Özel** → `yyyy-MM-dd`.
+5. **Tarihi Biçimle** (ikinci kez): **Geçerli Tarih**, biçim **Özel** → `HH:mm`.
+6. **Metin**: uygulamadaki **İstek gövdesi**ni yapıştır. İçinde üç yer var:
+   - `TARIH` yazısını sil, yerine 4. adımın sonucunu koy.
+   - `SAAT` yazısını sil, yerine 5. adımın sonucunu koy.
+   - `ADIM` yazısını sil, yerine 3. adımın (yuvarlanmış sayı) sonucunu koy.
+   Tırnak işaretlerine dokunma.
+7. **URL'nin İçeriğini Al**:
+   - URL: uygulamadaki **Adres**'i yapıştır, içindeki `TARIH` yerine 4. adımın sonucunu koy.
+   - **Göster**'e dokun. Yöntem **PATCH**, Başlıklar: `Content-Type` = `application/json`, İstek Gövdesi **Dosya** → 6. adımdaki **Metin**.
+
+Kestirmeyi bir kez ▶︎ ile çalıştır. Sağlık izni sorarsa **İzin Ver** de. Uygulamada Spor ekranında adımlar görünmeli.
+
+**D) Otomatik çalışsın:** Kestirmeler → **Otomasyon** → **+** → **Günün Saati** → örneğin 12:00, **Her gün**, **Hemen Çalıştır** → kestirme olarak **Fit Adım**. Aynısını 16:00, 20:00 ve 22:30 için de ekle.
+
+> Telefon kilitliyken iPhone Sağlık verisini koruduğu için bazı çalıştırmalar sonuç vermeyebilir; bir sonraki çalıştırma günün toplamını yeniden yazar. Uygulamada Spor ekranındaki **🔄 Güncelle** düğmesi kestirmeyi o an çalıştırır.
+
 ---
 
 ## Geliştirirken telefonda test

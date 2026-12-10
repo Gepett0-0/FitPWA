@@ -1,11 +1,13 @@
 // Fit Günlüğüm — telefon uygulaması
 import { initDb, db, INC, DEL } from './db.js';
 import { restoreAccount, lookupName, createAccount, claimAccount, validateName, prettyName, nameKey, forgetAccount, accountPath } from './account.js';
-import { ACTIVITY, PACE, targets, bmiLabel, dayTotals, dateKey, addDays, prettyDate, shortDay, parseKey, fmt, goalProgress, ageOf } from './calc.js';
-import { parseExercise, programEstimate, netKcal, DEFAULT_PROGRAM, WEEK_DAYS, programForDay, isEveryDay, daysLabel, programDetail } from './exercise.js';
+import { ACTIVITY, PACE, targets, bmiLabel, dayTotals, stepsInfo, dateKey, addDays, prettyDate, shortDay, parseKey, fmt, goalProgress, ageOf } from './calc.js';
+import { programEstimate, DEFAULT_PROGRAM, WEEK_DAYS, programForDay, isEveryDay, daysLabel, programDetail } from './exercise.js';
 import { BUILTIN_FOODS } from './foods.js';
-import { getApiKey, setApiKey, getModels, setModels, setCacheAccount, analyzeFoodPhoto, analyzeFoodText, analyzeExercise, resizeImage, testKey, normalizeText } from './gemini.js';
-import { GEMINI_DEFAULTS } from './config.js';
+import { getApiKey, setApiKey, getModels, setModels, setCacheAccount, analyzeFoodPhoto, analyzeFoodText, resizeImage, testKey, normalizeText } from './gemini.js';
+import { GEMINI_DEFAULTS, firebaseConfig } from './config.js';
+
+const STEP_SHORTCUT = 'Fit Adım';
 import { ring, waterGlass } from './charts.js';
 import { statsBlock } from './stats.js';
 import { esc, $, $$, uid, toast, openSheet, confirmDialog, numVal, haptic } from './ui.js';
@@ -38,7 +40,6 @@ const S = {
   tab: 'home',
   statsRange: 'week',
   statsDays: [],
-  exPreview: null,
   unsubDay: null,
   unsubStats: null,
   subs: []
@@ -50,9 +51,30 @@ const A = () => accountPath(S.account.key);
 // ---------------------------------------------------------------- Başlangıç
 boot();
 
+// Yeni sürüm: uygulama her öne geldiğinde (ve açıkken saatte bir) kontrol edilir.
+// Yeni sürüm gelince, açık bir pencere ya da yazılan bir alan yoksa sayfa sessizce yenilenir.
+function watchUpdates(reg) {
+  let last = 0;
+  const check = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - last < 60e3) return;
+    last = Date.now();
+    reg.update().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 60 * 60e3);
+  if (!navigator.serviceWorker.controller) return; // ilk kurulum: yenilemeye gerek yok
+  let waiting = false;
+  const reloadWhenIdle = () => {
+    const busy = document.querySelector('.sheet-wrap') || document.activeElement?.matches?.('input, textarea, select');
+    if (busy) { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; reloadWhenIdle(); }, 5000); } return; }
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', reloadWhenIdle);
+}
+
 async function boot() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e));
+    navigator.serviceWorker.register('./sw.js').then(watchUpdates).catch((e) => console.warn('SW', e));
   }
   app.innerHTML = `<div class="splash"><div class="logo-bubble">🥗</div><p>Yükleniyor…</p></div>`;
   try {
@@ -190,7 +212,6 @@ function watchDay(key) {
 
 function setDay(key) {
   if (key > dateKey()) return;
-  S.exPreview = null;
   watchDay(key);
   renderHeader();
 }
@@ -207,6 +228,7 @@ function currentKg() {
   return S.weights.length ? S.weights[S.weights.length - 1].kg : S.profile?.startWeight;
 }
 function T() { return targets(S.profile, currentKg()); }
+function B() { return { kg: currentKg(), height: S.profile?.height }; }
 
 // ---------------------------------------------------------------- Profil / ilk kurulum
 function showOnboarding() {
@@ -312,7 +334,6 @@ function shell() {
     window.scrollTo({ top: 0 });
   };
   $('#view').addEventListener('click', onAction);
-  $('#view').addEventListener('input', onInput);
   const wantTab = new URLSearchParams(location.search).get('tab');
   if (TABS.some((t) => t.id === wantTab)) S.tab = wantTab;
   renderHeader();
@@ -380,7 +401,7 @@ function render() {
 // ---------------------------------------------------------------- Bugün
 function viewHome() {
   const t = T();
-  const d = dayTotals(S.day);
+  const d = dayTotals(S.day, B());
   const remain = t.kcal - d.intake.kcal + d.burned;
   const kg = currentKg();
   const prog = goalProgress(S.profile.startWeight, kg, S.profile.goalWeight);
@@ -446,7 +467,7 @@ function greet() {
 // ---------------------------------------------------------------- Öğünler
 function viewMeals() {
   const meals = S.day?.meals || [];
-  const d = dayTotals(S.day);
+  const d = dayTotals(S.day, B());
   return `
     <div class="row between"><h1>Öğünler</h1><span class="pill">${fmt(d.intake.kcal)} kcal</span></div>
     ${MEALS.map((m) => {
@@ -767,7 +788,7 @@ document.addEventListener('click', (e) => {
 // ---------------------------------------------------------------- Su
 function viewWater() {
   const t = T();
-  const w = dayTotals(S.day).water;
+  const w = dayTotals(S.day, B()).water;
   const pct = w / t.water;
   const msg = pct >= 1 ? 'Harika! Bugünkü su hedefin tamam 🎉' : pct >= 0.75 ? 'Az kaldı, devam! 💪' : pct >= 0.4 ? 'Güzel gidiyorsun 🙂' : 'Bir bardak suyla başlayalım 💧';
   return `
@@ -788,7 +809,7 @@ function viewWater() {
 }
 
 function addWater(ml) {
-  const cur = dayTotals(S.day).water;
+  const cur = dayTotals(S.day, B()).water;
   const delta = ml < 0 ? -Math.min(cur, -ml) : ml;
   if (!delta) { toast('Bugün henüz su eklenmedi'); return; }
   writeDay({ waterMl: INC(delta) });
@@ -798,29 +819,21 @@ function addWater(ml) {
 // ---------------------------------------------------------------- Spor
 function viewSport() {
   const kg = currentKg();
-  const d = dayTotals(S.day);
+  const d = dayTotals(S.day, B());
   const ex = S.day?.exercises || [];
   const done = S.day?.program || {};
   const todays = programForDay(S.program, S.dayKey);
   const doneN = todays.filter((it) => done[it.id]).length;
   const progTotal = todays.reduce((s, it) => s + programEstimate(it, kg).kcal, 0);
   const restDay = S.program.length > 0 && todays.length === 0;
-  const pv = S.exPreview;
   return `
     <div class="row between"><h1>Spor</h1><span class="pill good">🔥 ${fmt(d.burned)} kcal</span></div>
-    <section class="card">
-      <h3>Bugün ne yaptın?</h3>
-      <div class="ex-input"><input class="in" id="exText" placeholder="ör. 3 km yürüdüm · 30 dk bisiklet · 8000 adım" enterkeyhint="done">
-        <button class="btn primary" data-act="ex-calc">Hesapla</button></div>
-      ${pv ? `<div class="ex-preview ${pv.loading ? 'loading' : ''}">
-        ${pv.loading ? '<div class="spinner sm"></div><span>Hesaplanıyor…</span>' : pv.error ? `<span class="error">${esc(pv.error)}</span>` : `
-          <div><b>${esc(pv.name)}</b><small class="muted">${esc(pv.detail || '')}${pv.source === 'cihaz' ? ' · cihazda hesaplandı' : pv.cached ? ' · kayıtlı sonuç' : ' · Gemini'}</small></div>
-          <label class="kcal-edit"><input class="in" id="exKcal" inputmode="numeric" value="${pv.kcal}"><span>kcal</span></label>
-          <button class="btn primary sm" data-act="ex-add">Ekle</button>`}
-      </div>` : ''}
-      ${ex.length ? `<ul class="items">${ex.map((e) => `<li><div><b>${esc(e.name)}</b><small class="muted">${esc(e.detail || e.text || '')}</small></div>
-        <div class="item-k"><b>−${fmt(e.kcal)}</b><button class="x" data-act="ex-del" data-id="${e.id}" aria-label="Sil">✕</button></div></li>`).join('')}</ul>` : ''}
-    </section>
+    ${stepsCard(d)}
+    ${ex.length ? `<section class="card">
+      <h3>Diğer egzersizler</h3>
+      <ul class="items">${ex.map((e) => `<li><div><b>${esc(e.name)}</b><small class="muted">${esc(e.detail || e.text || '')}</small></div>
+        <div class="item-k"><b>−${fmt(e.kcal)}</b><button class="x" data-act="ex-del" data-id="${e.id}" aria-label="Sil">✕</button></div></li>`).join('')}</ul>
+    </section>` : ''}
     <section class="card program">
       <div class="row between"><div><h3>Programım · ${esc(prettyDate(S.dayKey))}</h3><small class="muted">${restDay ? 'Bugün program yok' : `${doneN}/${todays.length} hareket · toplam ~${fmt(progTotal)} kcal`}</small></div>
         <button class="btn ghost sm" data-act="prog-edit">Düzenle</button></div>
@@ -840,44 +853,41 @@ function viewSport() {
     </section>`;
 }
 
-async function exCalc() {
-  const text = $('#exText')?.value.trim();
-  if (!text) return;
-  const kg = currentKg();
-  const local = parseExercise(text, kg, S.profile.height);
-  if (local) {
-    S.exPreview = { ...local, text };
-    render();
-    return;
-  }
-  if (!getApiKey()) {
-    S.exPreview = { error: 'Bunu cihazda anlayamadım. Süre ekleyerek yaz (ör. “45 dk yoga”) ya da Ayarlar’dan Gemini anahtarı gir.' };
-    render();
-    return;
-  }
-  S.exPreview = { loading: true };
-  render();
-  try {
-    const r = await analyzeExercise(text);
-    const kcal = Math.round(netKcal(Number(r.met) || 3, kg, (Number(r.minutes) || 30) / 60));
-    S.exPreview = { name: r.name, detail: `~${Math.round(r.minutes)} dk${r.note ? ' · ' + r.note : ''}`, kcal, text, source: 'gemini', cached: r.cached };
-  } catch (e) {
-    S.exPreview = { error: e.message };
-  }
-  render();
+function randomToken() {
+  const b = crypto.getRandomValues(new Uint8Array(18));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function exAdd() {
-  const pv = S.exPreview;
-  if (!pv || pv.loading || pv.error) return;
-  const kcal = Math.max(0, Math.round(numVal($('#exKcal')) ?? pv.kcal));
-  const item = { id: uid(), text: pv.text, name: pv.name, detail: pv.detail || '', kcal, at: Date.now() };
-  S.exPreview = null;
-  const input = $('#exText');
-  if (input) input.value = '';
-  writeDay({ exercises: [...(S.day?.exercises || []), item] });
-  haptic();
-  toast(`${pv.name}: ${kcal} kcal yakıldı 🔥`, 'good');
+// Kestirmenin kullanacağı Firestore REST adresi ve gövdesi (TARIH, SAAT, ADIM kestirmede doldurulur).
+function stepSetup(token) {
+  const base = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
+  return {
+    url: `${base}/${A()}/days/TARIH?updateMask.fieldPaths=date&updateMask.fieldPaths=steps&key=${firebaseConfig.apiKey}`,
+    body: JSON.stringify({ fields: { date: { stringValue: 'TARIH' }, steps: { mapValue: { fields: {
+      count: { integerValue: 'ADIM' }, at: { stringValue: 'SAAT' }, token: { stringValue: token } } } } } })
+  };
+}
+
+function stepsCard(d) {
+  const linked = Boolean(S.account?.stepToken);
+  const isToday = S.dayKey === dateKey();
+  const info = stepsInfo(d.steps, currentKg(), S.profile?.height);
+  const at = S.day?.steps?.at;
+  const run = isToday && linked ? `<a class="btn ghost sm" href="shortcuts://run-shortcut?name=${encodeURIComponent(STEP_SHORTCUT)}">🔄 Güncelle</a>` : '';
+  if (!linked) {
+    return `<section class="card steps-card">
+      <h3>👣 Adımlar</h3>
+      <p class="muted small">Adım sayar henüz bağlı değil. iPhone'un saydığı adımlar otomatik gelsin diye ⚙️ Ayarlar → Adım sayar bölümünden bağlayabilirsin.</p>
+      <button class="btn ghost sm" data-act="settings">⚙️ Ayarlar</button>
+    </section>`;
+  }
+  return `<section class="card steps-card">
+    <div class="row between"><h3>👣 Adımlar</h3>${run}</div>
+    ${d.steps ? `<div class="steps-big"><b>${fmt(d.steps)}</b><span>adım</span></div>
+      <div class="steps-meta"><span>📏 ${fmt(info.km, 1)} km</span><span>⏱️ ~${fmt(info.minutes)} dk</span><span class="good-t">🔥 −${fmt(d.stepBurn)} kcal</span></div>
+      ${at ? `<small class="muted">Son güncelleme ${esc(at)}</small>` : ''}`
+      : `<p class="muted small">${isToday ? 'Bugün için henüz adım gelmedi. Kestirme belirlenen saatlerde gönderir; hemen almak için Güncelle\'ye dokun.' : 'Bu gün için adım kaydı yok.'}</p>`}
+  </section>`;
 }
 
 function progToggle(id) {
@@ -1070,6 +1080,11 @@ function openSettings() {
           <div id="pushBox" class="small muted">Kontrol ediliyor…</div>
         </section>
         <section class="set-sec">
+          <h4>👣 Adım sayar</h4>
+          <p class="small muted">iPhone'un saydığı adımlar, Kestirmeler uygulamasındaki bir otomasyonla günde birkaç kez buraya gelir.</p>
+          <div id="stepBox"></div>
+        </section>
+        <section class="set-sec">
           <h4>🖥️ Bilgisayardan izleme</h4>
           <p class="small">Bilgisayarda şu adresi aç ve isim olarak <b>${esc(S.account.displayName)}</b> yaz. Panel sadece görüntüler, hiçbir şeyi değiştiremez.</p>
           <div class="copy-row"><code>${esc(panelUrl)}</code></div>
@@ -1136,6 +1151,36 @@ function openSettings() {
         if (off) off.onclick = async () => { await disablePush(S.account.key); toast('Hatırlatmalar kapatıldı'); drawPush(); };
       };
       drawPush();
+      const drawSteps = () => {
+        const box = $('#stepBox', body);
+        const token = S.account?.stepToken;
+        if (db.mode !== 'cloud') { box.innerHTML = '<p class="small muted">Bulut ayarlanmadığı için kullanılamıyor.</p>'; return; }
+        if (!token) {
+          box.innerHTML = '<button class="btn primary" id="stepLink">👣 Adım sayarı bağla</button>';
+          $('#stepLink', body).onclick = () => {
+            const t = randomToken();
+            S.account = { ...S.account, stepToken: t };
+            db.set(A(), { stepToken: t }).catch(console.error);
+            drawSteps();
+          };
+          return;
+        }
+        const s = stepSetup(token);
+        const row = (label, id, text) => `<p class="small"><b>${label}</b></p><div class="copy-row"><code id="${id}">${esc(text)}</code><button class="btn ghost sm" data-copy="${id}">Kopyala</button></div>`;
+        box.innerHTML = `<p class="small"><span class="good-t">✓ Bağlı</span> · Kestirme adı: <b>${esc(STEP_SHORTCUT)}</b></p>
+          <details class="small"><summary>Kestirme kurulum bilgileri</summary>
+            <p class="small muted">Adres ve gövdedeki TARIH, SAAT ve ADIM yazılarının yerine Kestirmeler'de ilgili değişkenleri koy. Ayrıntılı anlatım kurulum rehberinde.</p>
+            ${row('1) Adres (URL)', 'stUrl', s.url)}
+            ${row('2) İstek gövdesi (Metin)', 'stBody', s.body)}
+          </details>`;
+        box.querySelectorAll('[data-copy]').forEach((b) => {
+          b.onclick = async () => {
+            try { await navigator.clipboard.writeText($('#' + b.dataset.copy, body).textContent); toast('Kopyalandı', 'good'); }
+            catch { toast('Kopyalanamadı; yazıya uzun basıp kopyala', 'bad'); }
+          };
+        });
+      };
+      drawSteps();
       $('#export', body).onclick = exportData;
       $('#logout', body).onclick = async () => {
         const ok = await confirmDialog({ title: 'Çıkış yapılsın mı?', text: 'Verilerin bulutta kalır. Aynı isimle tekrar girebilirsin.', ok: 'Çıkış yap', tone: 'danger' });
@@ -1173,8 +1218,7 @@ function onAction(e) {
   if (act === 'edit-food') openEditFood(el.dataset.id);
   if (act === 'water') addWater(Number(el.dataset.ml));
   if (act === 'weight') openWeight();
-  if (act === 'ex-calc') exCalc();
-  if (act === 'ex-add') exAdd();
+  if (act === 'settings') openSettings();
   if (act === 'ex-del') writeDay({ exercises: (S.day?.exercises || []).filter((x) => x.id !== el.dataset.id) });
   if (act === 'prog-toggle') progToggle(el.dataset.id);
   if (act === 'prog-all') progAll();
@@ -1196,17 +1240,6 @@ async function turnOnPush() {
   render();
 }
 
-function onInput(e) {
-  if (e.target.id === 'exText' && S.exPreview && !S.exPreview.loading) {
-    S.exPreview = null;
-    const pv = $('.ex-preview');
-    if (pv) pv.remove();
-  }
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.id === 'exText') { e.preventDefault(); exCalc(); }
-});
 
 // ---------------------------------------------------------------- Ana ekrana ekle ipucu
 function maybeInstallHint() {
