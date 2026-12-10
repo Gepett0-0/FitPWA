@@ -12,6 +12,8 @@ on:
     - cron: '40 14 * * *'
     - cron: '40 16 * * *'
     - cron: '35 17 * * *'
+    # Ayda bir: GitHub depoda 60 gün hareket olmazsa zamanlamayı durdurur; bu iş onu canlı tutar.
+    - cron: '0 9 1 * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -32,7 +34,20 @@ permissions:
   contents: read
 
 jobs:
+  canli-tut:
+    if: github.event.schedule == '0 9 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Zamanlamayı yenile
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/hatirlatma.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   gonder:
+    if: github.event.schedule != '0 9 1 * *'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

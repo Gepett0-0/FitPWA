@@ -86,7 +86,7 @@ Bildirimleri GitHub Actions gönderir (herkese açık depoda ücretsiz). Bunun i
 4. Telefonda uygulamayı **ana ekrandan** aç → **🔔 Hatırlatmaları aç** (Bugün ekranında veya ⚙️ Ayarlar'da) → **İzin ver**. (iOS 16.4 veya üstü gerekir.)
 5. Deneme: GitHub'da depo → **Actions → Hatırlatma bildirimleri → Run workflow** → bir saat seç → **Run workflow**. Telefona bildirim gelmeli.
 
-> GitHub zamanlamaları birkaç dakika gecikebilir. Depoya **60 gün hiç değişiklik gönderilmezse** GitHub zamanlamayı durdurur: Actions sekmesinde çıkan **Enable workflow** düğmesine basman yeterli.
+> GitHub zamanlamaları birkaç dakika gecikebilir. GitHub, depoda 60 gün hareket olmazsa zamanlamayı durdurur; bunu önlemek için iş akışı her ayın 1'inde kendini yeniler. Yine de bir gün durmuş görürsen Actions sekmesinde çıkan **Enable workflow** düğmesine basman yeterli.
 
 ## Adım 7: Adım sayar (iPhone Kestirmeler)
 
