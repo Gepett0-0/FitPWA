@@ -113,9 +113,9 @@ Web uygulamaları iPhone'un Sağlık verisini okuyamaz. Bu yüzden adımları iP
 
 Kestirmeyi bir kez ▶︎ ile çalıştır. Sağlık izni sorarsa **İzin Ver** de. Uygulamada Spor ekranında adımlar görünmeli.
 
-**D) Otomatik çalışsın:** Kestirmeler → **Otomasyon** → **+** → **Günün Saati** → örneğin 12:00, **Her gün**, **Hemen Çalıştır** → kestirme olarak **Fit Adım**. Aynısını 16:00, 20:00 ve 22:30 için de ekle.
+**D) Otomatik çalışsın:** Kestirmeler → **Otomasyon** → **+** → aramanın altındaki **Otomasyon** düğmesi → **Uygulama**. Sık açılan uygulamaları seç (WhatsApp, Telefon, Kamera, varsa Fit Günlüğüm), **Açıldığında**, **Bildir** kapalı. Eylem olarak **Kestirmeyi Çalıştır → Fit Adım**. Saatli otomasyon kullanma: telefon o anda kilitliyse Sağlık verisi okunamaz ve çalıştırma boş geçer.
 
-> Telefon kilitliyken iPhone Sağlık verisini koruduğu için bazı çalıştırmalar sonuç vermeyebilir; bir sonraki çalıştırma günün toplamını yeniden yazar. Uygulamada Spor ekranındaki **🔄 Güncelle** düğmesi kestirmeyi o an çalıştırır.
+> Her çalıştırma günün o ana kadarki toplamını yazar. Günün son sayısı, gece yarısından önce o uygulamaların son açıldığı andaki sayıdır. Uygulamada Spor ekranındaki **🔄 Güncelle** düğmesi kestirmeyi o an çalıştırır.
 
 ---
 

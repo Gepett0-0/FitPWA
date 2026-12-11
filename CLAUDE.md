@@ -25,7 +25,7 @@ iPhone'a ana ekrandan eklenen diyet ve fitness web uygulaması (PWA), artı bilg
 - Apple push servisi `Topic` gibi ek başlıkları reddetti (400); o başlık kaldırıldı.
 
 ## Adım sayar
-- iPhone Kestirmeler'deki "Fit Adım" kestirmesi Sağlık'tan günün toplam adımını alıp Firestore REST ile o günün kaydına PATCH ediyor (üzerine yazar, toplamaz). Otomasyonlar 12:00, 16:00, 20:00, 22:30.
+- iPhone Kestirmeler'deki "Fit Adım" kestirmesi Sağlık'tan günün toplam adımını alıp Firestore REST ile o günün kaydına PATCH ediyor (üzerine yazar, toplamaz). Otomasyon saate değil, sık açılan uygulamaların açılmasına bağlı. Saatli otomasyonlar telefon kilitliyken Sağlık verisini okuyamadığı için kaldırıldı.
 - Spor ekranındaki eski "egzersiz yaz, Gemini hesaplasın" bölümü kaldırıldı, yerini adım kartı aldı. Eski egzersiz kayıtları "Diğer egzersizler" olarak görünmeye devam ediyor.
 - Adım kalorisi 4,5 km/sa yürüyüş üzerinden, adım boyu boydan hesaplanıyor.
 
